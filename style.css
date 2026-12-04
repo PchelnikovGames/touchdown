@@ -16,6 +16,8 @@ progress{width:90%;height:6px;display:block;margin-top:3px;accent-color:#8cebc8}
 .flight{position:relative;min-height:0;border:1px solid #263a52;border-radius:15px;overflow:hidden;background:#0a1323}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .surface{position:absolute;top:10px;left:12px;pointer-events:none}
+.landing-key{position:absolute;top:10px;right:12px;color:#c5ffef;font-size:clamp(12px,2.8vw,15px);pointer-events:none}
+.landing-key::before{content:"";display:inline-block;width:14px;height:3px;margin:0 6px 3px 0;border-radius:4px;background:#abffea;box-shadow:0 0 7px #64ffe180}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#05091488;padding:12px;overflow:auto}
 .overlay[hidden]{display:none}
 .card{background:#101b2cee;border:1px solid #405977;border-radius:16px;padding:clamp(12px,4vw,26px);max-width:380px;text-align:center}

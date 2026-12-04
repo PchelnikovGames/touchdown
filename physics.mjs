@@ -3,6 +3,7 @@ export const W = 800, H = 520;
 const THRUST = 115, TURN = 1.8, BURN = 8, FOOT = 14, HALF_GEAR = 12;
 const MAX_LANDING_SPEED = 35, MAX_LANDING_DRIFT = 25;
 const MAX_SLOPE = 0.28, MAX_TILT_ERROR = 0.16;
+const MAX_ROUGHNESS = 3;
 
 function random(seed) {
   return () => {
@@ -33,6 +34,27 @@ export function terrain(level, x) {
   return level.ground[index] + (level.ground[index + 1] - level.ground[index]) * (x / 40 - index);
 }
 
+function groundProfile(level, x, span) {
+  const left = terrain(level, x - span);
+  const right = terrain(level, x + span);
+  const middle = terrain(level, x);
+  const slope = Math.atan2(right - left, 2 * span);
+  const gentle = Math.abs(slope) <= MAX_SLOPE &&
+    Math.abs(middle - (left + right) / 2) <= MAX_ROUGHNESS;
+  return {left, right, middle, slope, gentle};
+}
+
+export function landingZones(level) {
+  const zones = [];
+  for (let x = 20; x <= W - 20; x += 2) {
+    if (!groundProfile(level, x, HALF_GEAR).gentle) continue;
+    const last = zones.at(-1);
+    if (last && last.end === x - 2) last.end = x;
+    else zones.push({start: x, end: x});
+  }
+  return zones.filter(({start, end}) => end - start >= 18);
+}
+
 export function tick(level, state, turn, thrust) {
   if (state.result) return;
   thrust = thrust && state.fuel >= BURN * DT;
@@ -46,19 +68,15 @@ export function tick(level, state, turn, thrust) {
   const gearX = state.x - FOOT * sin;
   const gearY = state.y + FOOT * cos;
   const span = HALF_GEAR * cos;
-  const left = terrain(level, gearX - span);
-  const right = terrain(level, gearX + span);
-  const middle = terrain(level, gearX);
+  const {left, right, middle, slope, gentle} = groundProfile(level, gearX, span);
   const leftGap = left - (gearY - HALF_GEAR * sin);
   const rightGap = right - (gearY + HALF_GEAR * sin);
   const angle = Math.atan2(sin, cos);
-  const slope = Math.atan2(right - left, 2 * span);
-  const roughness = Math.abs(middle - (left + right) / 2);
   const hullHitsGround = state.y - 16 * cos >= terrain(level, state.x + 16 * sin) ||
     state.y >= terrain(level, state.x);
   if (hullHitsGround || Math.min(leftGap, rightGap, middle - gearY) <= 0) {
-    state.result = !hullHitsGround && Math.abs(slope) <= MAX_SLOPE &&
-      Math.abs(angle - slope) <= MAX_TILT_ERROR && roughness <= 3 &&
+    state.result = !hullHitsGround && gentle &&
+      Math.abs(angle - slope) <= MAX_TILT_ERROR &&
       Math.abs(leftGap - rightGap) <= 4 && Math.abs(state.vx) <= MAX_LANDING_DRIFT &&
       state.vy >= 0 && state.vy <= MAX_LANDING_SPEED ? 'landed' : 'crash';
   }

@@ -1,4 +1,4 @@
-const cacheName = 'touchdown-v4';
+const cacheName = 'touchdown-v5';
 const files = ['./', './index.html', './style.css', './game.mjs', './physics.mjs', './manifest.webmanifest', './icon.png', './icon-512.png'];
 self.addEventListener('install', event => {
   const requests = files.map(file => new Request(new URL(file, self.registration.scope), {cache: 'reload'}));
