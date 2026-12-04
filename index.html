@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="stylesheet" href="./style.css">
+<title>Точка посадки</title>
+</head>
+<body>
+<main>
+<header><h1>Точка посадки</h1><span id="level"></span><button id="pause" aria-label="Пауза">Ⅱ</button></header>
+<section class="hud" aria-label="Приборы">
+<div class="fuel"><span>Топливо</span><strong id="fuel"></strong><progress id="tank" max="100" value="100" aria-label="Топливо"></progress></div>
+<div><span>Высота</span><strong id="height"></strong></div>
+<div><span>Снижение</span><strong id="speed"></strong></div>
+<div><span>Снос</span><strong id="drift"></strong></div>
+<div><span>Гравитация</span><strong id="gravity"></strong></div>
+</section>
+<section class="flight">
+<canvas id="scene" aria-label="Корабль, рельеф и посадочная площадка"></canvas>
+<div class="surface" id="surface"></div>
+<div class="overlay" id="overlay"><div class="card">
+<h2 id="title"></h2><p id="message"></p><button id="action"></button>
+</div></div>
+</section>
+<section class="controls" aria-label="Управление">
+<button data-key="left"><b>↶</b>Влево</button>
+<button data-key="right"><b>↷</b>Вправо</button>
+<button data-key="thrust"><b>▲</b>Тяга</button>
+</section>
+</main>
+<script type="module" src="./game.mjs"></script>
+</body>
+</html>
