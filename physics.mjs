@@ -1,6 +1,7 @@
 export const DT = 1 / 60;
 export const W = 800, H = 520;
 const THRUST = 115, TURN = 1.8, BURN = 8, FOOT = 15;
+const MAX_LANDING_SPEED = 35, MAX_LANDING_DRIFT = 25;
 
 function random(seed) {
   return () => {
@@ -42,7 +43,7 @@ export function tick(level, state, turn, thrust) {
   }
   if ([state.x - 12, state.x, state.x + 12].some(x => state.y + FOOT >= terrain(level, x))) {
     const onPad = Math.abs(state.x - level.pad) <= level.width / 2 - 12;
-    state.result = onPad && Math.abs(state.vx) <= 16 && state.vy >= 0 && state.vy <= 24 &&
+    state.result = onPad && Math.abs(state.vx) <= MAX_LANDING_DRIFT && state.vy >= 0 && state.vy <= MAX_LANDING_SPEED &&
       Math.abs(Math.atan2(Math.sin(state.angle), Math.cos(state.angle))) <= 0.16 ? 'landed' : 'crash';
   }
 }
@@ -78,7 +79,7 @@ export function createLevel(number) {
     phase(12, 0, false);
 
     const start = {x: pad, y: floor - FOOT + 0.015, vx: 0, vy: 12, angle: 0,
-      fuel: 8 * controls.filter(([, thrust]) => thrust).length * DT + (number === 1n ? 22 : 14)};
+      fuel: 1.5 * (BURN * controls.filter(([, thrust]) => thrust).length * DT + (number === 1n ? 22 : 14))};
     for (let i = controls.length - 1; i >= 0; i--) {
       motion(start, gravity, ...controls[i], -1);
     }

@@ -1,4 +1,4 @@
-const cacheName = 'touchdown-v1';
+const cacheName = 'touchdown-v2';
 const files = ['./', './index.html', './style.css', './game.mjs', './physics.mjs', './manifest.webmanifest', './icon.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
