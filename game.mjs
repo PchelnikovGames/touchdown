@@ -1,4 +1,4 @@
-import {createLevel, tick, DT, W, H} from './physics.mjs';
+import {createLevel, terrain, tick, DT, W, H} from './physics.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -68,7 +68,7 @@ function instruments() {
   const fuel = Math.max(0, Math.round(100 * ship.fuel / level.start.fuel));
   $('fuel').textContent = fuel + '%';
   $('tank').value = fuel;
-  $('height').textContent = Math.max(0, Math.round((level.ground[level.pad / 40] - ship.y - 15) / 10)) + ' м';
+  $('height').textContent = Math.max(0, Math.round((terrain(level, ship.x) - ship.y - 14) / 10)) + ' м';
   $('speed').textContent = (ship.vy / 10).toFixed(1) + ' м/с';
   $('drift').textContent = (ship.vx / 10).toFixed(1) + ' м/с';
 }
@@ -82,7 +82,7 @@ function resolve() {
       'Следующая посадка', () => { number++; prepare(); fly(); });
   } else {
     show('crash', 'Посадка сорвалась', ship.result === 'bounds' ? 'Корабль вышел из зоны полёта.' :
-      'Выровняй корабль над площадкой и погаси скорость перед касанием.',
+      'Выбери пологий участок, выровняй корабль по склону и погаси скорость.',
       'Повторить', () => { prepare(); fly(); });
   }
 }
@@ -164,10 +164,6 @@ function draw() {
     polygon([[x,y],[nextX,nextY],[nextX,Math.min(H,nextY+24)],[x,Math.min(H,y+12)]], i % 2 ? rock : ridge);
   }
 
-  const padY = level.ground[level.pad / 40];
-  ctx.fillStyle = '#8cebc8';
-  ctx.fillRect(level.pad - level.width / 2, padY - 2, level.width, 4);
-  for (const side of [-1, 1]) ctx.fillRect(level.pad + side * (level.width / 2 - 3) - 2, padY - 12, 4, 9);
   ctx.save();
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.angle);
@@ -198,6 +194,6 @@ function frame(now) {
 }
 
 prepare();
-show('ready', 'Готовность к спуску', 'Удерживай тягу для торможения. Посади корабль на зелёную площадку.', 'Начать', fly);
+show('ready', 'Готовность к спуску', 'Выбери пологий участок рельефа и погаси скорость тягой.', 'Начать', fly);
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

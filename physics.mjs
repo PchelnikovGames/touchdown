@@ -1,7 +1,8 @@
 export const DT = 1 / 60;
 export const W = 800, H = 520;
-const THRUST = 115, TURN = 1.8, BURN = 8, FOOT = 15;
+const THRUST = 115, TURN = 1.8, BURN = 8, FOOT = 14, HALF_GEAR = 12;
 const MAX_LANDING_SPEED = 35, MAX_LANDING_DRIFT = 25;
+const MAX_SLOPE = 0.28, MAX_TILT_ERROR = 0.16;
 
 function random(seed) {
   return () => {
@@ -27,7 +28,7 @@ function motion(state, gravity, turn, thrust, direction) {
   }
 }
 
-function terrain(level, x) {
+export function terrain(level, x) {
   const index = Math.max(0, Math.min(19, Math.floor(x / 40)));
   return level.ground[index] + (level.ground[index + 1] - level.ground[index]) * (x / 40 - index);
 }
@@ -41,10 +42,25 @@ export function tick(level, state, turn, thrust) {
     state.result = 'bounds';
     return;
   }
-  if ([state.x - 12, state.x, state.x + 12].some(x => state.y + FOOT >= terrain(level, x))) {
-    const onPad = Math.abs(state.x - level.pad) <= level.width / 2 - 12;
-    state.result = onPad && Math.abs(state.vx) <= MAX_LANDING_DRIFT && state.vy >= 0 && state.vy <= MAX_LANDING_SPEED &&
-      Math.abs(Math.atan2(Math.sin(state.angle), Math.cos(state.angle))) <= 0.16 ? 'landed' : 'crash';
+  const sin = Math.sin(state.angle), cos = Math.cos(state.angle);
+  const gearX = state.x - FOOT * sin;
+  const gearY = state.y + FOOT * cos;
+  const span = HALF_GEAR * cos;
+  const left = terrain(level, gearX - span);
+  const right = terrain(level, gearX + span);
+  const middle = terrain(level, gearX);
+  const leftGap = left - (gearY - HALF_GEAR * sin);
+  const rightGap = right - (gearY + HALF_GEAR * sin);
+  const angle = Math.atan2(sin, cos);
+  const slope = Math.atan2(right - left, 2 * span);
+  const roughness = Math.abs(middle - (left + right) / 2);
+  const hullHitsGround = state.y - 16 * cos >= terrain(level, state.x + 16 * sin) ||
+    state.y >= terrain(level, state.x);
+  if (hullHitsGround || Math.min(leftGap, rightGap, middle - gearY) <= 0) {
+    state.result = !hullHitsGround && Math.abs(slope) <= MAX_SLOPE &&
+      Math.abs(angle - slope) <= MAX_TILT_ERROR && roughness <= 3 &&
+      Math.abs(leftGap - rightGap) <= 4 && Math.abs(state.vx) <= MAX_LANDING_DRIFT &&
+      state.vy >= 0 && state.vy <= MAX_LANDING_SPEED ? 'landed' : 'crash';
   }
 }
 
@@ -55,11 +71,14 @@ export function createLevel(number) {
   for (let attempt = 0; attempt <= 48; attempt++) {
     const easy = attempt === 48;
     const gravity = easy ? 35 : 15 + Math.floor(rand() * 37);
-    const pad = easy ? 400 : 240 + 40 * Math.floor(rand() * 9);
-    const width = easy || number === 1n ? 160 : 80;
+    const target = easy ? 400 : 240 + 40 * Math.floor(rand() * 9);
     const floor = easy ? 430 : 410 + 20 * Math.floor(rand() * 4);
-    const ground = Array.from({length: 21}, (_, i) =>
-      Math.abs(i * 40 - pad) <= width / 2 ? floor : floor - 75 + rand() * 105);
+    const grade = easy ? 0.05 : (rand() - 0.5) * 0.44;
+    const ground = Array.from({length: 21}, (_, i) => {
+      const offset = i * 40 - target;
+      const roughness = Math.min(1, Math.max(0, (Math.abs(offset) - 40) / 100));
+      return floor + grade * offset * (1 - roughness) + roughness * (rand() * 105 - 70);
+    });
     const bank = easy ? 0 : (rand() < 0.5 ? -1 : 1);
     const rotation = 7 + Math.floor(rand() * 13);
     const controls = [];
@@ -78,13 +97,15 @@ export function createLevel(number) {
     }
     phase(12, 0, false);
 
-    const start = {x: pad, y: floor - FOOT + 0.015, vx: 0, vy: 12, angle: 0,
+    const landingAngle = Math.atan(grade);
+    const start = {x: target, y: floor - FOOT / Math.cos(landingAngle) + 0.015,
+      vx: 0, vy: 12, angle: landingAngle,
       fuel: 1.5 * (BURN * controls.filter(([, thrust]) => thrust).length * DT + (number === 1n ? 22 : 14))};
     for (let i = controls.length - 1; i >= 0; i--) {
       motion(start, gravity, ...controls[i], -1);
     }
     if (start.x < 35 || start.x > W - 35 || start.y < 32 || start.y > floor - 80) continue;
-    const level = {gravity, pad, width, ground, start, biome: Math.floor(rand() * 5)};
+    const level = {gravity, ground, start, biome: Math.floor(rand() * 5)};
     const replay = {...start};
     for (const input of controls) tick(level, replay, ...input);
     if (replay.result === 'landed') return {...level, controls};
